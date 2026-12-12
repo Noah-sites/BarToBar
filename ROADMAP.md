@@ -1,6 +1,6 @@
 # BarToBar development roadmap
 
-Current release: **v0.2.2** — open ice and less congested gameplay.
+Current release: **v0.2.3** — longer rink and improved proportions.
 
 Design principles: fast, fun arcade hockey inspired by the genre; keep assisted shot aiming, two-handed controls (WASD, left Shift, J pass/switch, Space shoot, K deke/poke, I hold to shield, L check), touch controls, momentum-based skating, and comparable core physics for both teams. Test every release and increment the visible version and commit message.
 
@@ -15,6 +15,8 @@ Design principles: fast, fun arcade hockey inspired by the genre; keep assisted 
 
 - v0.2.2: widen the playing surface by 14.9% without changing its length, player size or goal size; spread offensive support and defensive marking; give primary defenders difficulty-dependent gaps and more selective challenges. Preserve assisted shooting and controls.
 
+- v0.2.3: extend the playing surface from 961.8 to 1200 units, retain width 559.7, player sizes, net sizes, skating speeds and aim assist. Rescale canvas, rink markings and longitudinal AI/faceoff positioning; board-to-board normal 6.54 s and sprint 5.54 s, measured from rest.
+
 ## Planned feature waves
 
 | Version | Focus |
@@ -22,6 +24,7 @@ Design principles: fast, fun arcade hockey inspired by the genre; keep assisted 
 | v0.2 | Complete: dekes, stickhandling, puck protection and poke checks. |
 | v0.2.1 | Complete: offensive positioning and passing lanes, prioritized before puck physics. |
 | v0.2.2 | Complete: open-ice spacing and selective defensive pressure. |
+| v0.2.3 | Complete: longer rink for open rushes. |
 | v0.3 | Elevated puck physics, saucer passes, wrist/slapshot differentiation, deflections, rebound heights; keep aim assist. |
 | v0.4 | Tactical AI: breakouts, offensive cycling, forechecks, rushes, defensive gaps and open passing lanes. |
 | v0.5 | Player attributes and distinct teams: speed, acceleration, agility, shooting, passing, strength, stickhandling, defense. |
@@ -40,6 +43,8 @@ v0.2: ten targeted mechanic assertions passed; three scripted matches (Rookie 11
 v0.2.1: six mirrored positioning scenarios passed (rush, deep zone, behind the net for both teams); four distinct support roles per scenario and minimum target separation 88–149 units. Three scripted games finished without invalid physics states (Rookie 18–0, Pro 4–0, All-Star 2–6); the spread suggests difficulty and scoring still need manual tuning. Scripted pass samples were small for Tampa. No live deployment or physical-device verification.
 
 v0.2.2: three paired scripted matches showed average time with two or more defenders within 100 units of Tampa's puck carrier falling from 69% to 52% (unweighted game averages); time with a defender within 50 units fell from 92% to 78%. All three new games completed with valid physics. Scores 18–0, 9–0, 4–0 suggest opposition scoring and difficulty need future tuning; this is a small scripted sample, not manual playtesting. Live deployment unverified.
+
+v0.2.3: geometry and travel-time tests passed; three scripted games completed without invalid physics (Rookie 1–0, Pro 5–0, All-Star 2–1). Opponent shot creation remains weak in this sample and should be investigated separately. Live and manual gameplay unverified.
 
 ## Development practice
 
