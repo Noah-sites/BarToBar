@@ -1,6 +1,6 @@
 # BarToBar development roadmap
 
-Current release: **v0.5.1** — fun-first overhaul, team identities, cup/campaign and replay.
+Current release: **v0.5.2** — human passing assistance and saucer buff.
 
 Design principles: fast, fun arcade hockey inspired by the genre; keep assisted shot aiming, two-handed controls (WASD, left Shift, J pass/switch, Space shoot, K deke/poke, I hold to shield, L check), touch controls, momentum-based skating, and comparable core physics for both teams. Test every release and increment the visible version and commit message.
 
@@ -28,6 +28,8 @@ Design principles: fast, fun arcade hockey inspired by the genre; keep assisted 
 - v0.4: elevated shot types, backhands, tip-ins, goalie screens, goal celebrations, improved skating visuals.
 - v0.5: six selectable clubs and six skater archetypes; tactical presets, match-length selection, three-game cup and branching campaign with upgrades.
 - v0.5.1: campaign recruitment, bounded instant goal replays with skip, team colors, reusable deterministic smoke tests.
+
+- v0.5.2: direction-prioritized human pass targeting with aim latch and preview, stronger ground pass speed/steering, receiver interception assistance, higher/faster saucers and more forgiving intended-receiver catches. AI launch tuning remains unchanged; opponent stick/body collisions retained.
 
 ## Planned feature waves
 
@@ -146,6 +148,12 @@ Reusable test: `node tests/smoke.cjs` (mock DOM/canvas, no dependencies). Test h
 ### Remaining scope
 
 Full penalty/power-play/line-change systems, more advanced continuous tactical cycling and special teams, richer sound/crowd and animation assets, local multiplayer, full playoff brackets, and a longer campaign with more varied abilities/persistent progression remain future work. Current cup and campaign are playable foundations, not full versions of the longer-term designs. Do not present those deferred features as complete.
+
+### v0.5.2 passing refinement
+
+Human input now favors the teammate closest to the aimed direction, preserving the target if movement is released while charging. Holding J shows a target ring and line; saucer threshold 0.12s, full loft at 0.60s. Human ground pass base speed 820 (formerly 720); saucer nominal apex 24–38 units (formerly 14–32), horizontal speed cap 980 (formerly 740), both modified by player attributes. Intended human receiver range 48 vs 36 and reception height 19 vs 12. Receiver movement blends with manual input and late flight correction helps track moving teammates. Body blocks, stick interceptions and net physics remain active.
+
+Controlled matched 48-scenario passing test: ground 24/24 both versions; saucer 8/24 before, 20/24 after. Seven targeted checks passed (direction, reverse direction, preview, aim latch, loft, landing, body block). Full regression: 15/15 scenario assertions; 6/6 completed valid matches, 0 invalid physics states. These controlled scenarios are not real human playtesting or a representative live completion rate. Device and deployment unverified.
 
 ## Development practice
 
