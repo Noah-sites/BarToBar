@@ -1,6 +1,6 @@
 # BarToBar development roadmap
 
-Current release: **v0.3** — vertical puck physics and saucer passing.
+Current release: **v0.5.1** — fun-first overhaul, team identities, cup/campaign and replay.
 
 Design principles: fast, fun arcade hockey inspired by the genre; keep assisted shot aiming, two-handed controls (WASD, left Shift, J pass/switch, Space shoot, K deke/poke, I hold to shield, L check), touch controls, momentum-based skating, and comparable core physics for both teams. Test every release and increment the visible version and commit message.
 
@@ -23,6 +23,12 @@ Design principles: fast, fun arcade hockey inspired by the genre; keep assisted 
 
 - v0.3: three completed waves: shared puck height and gravity, landing bounces and height-aware collisions; tap/hold J saucer passing with receiver-calibrated trajectories and charge indicator; AI loft selection and landing anticipation for both teams. Ground shooting, aim assist, rink geometry and skating retained.
 
+- v0.3.1: deliberate AI carrier choices, safer passing/receiving, stick interceptions, contextual switching, performance cleanup, hit feedback and deterministic AI-vs-AI testing.
+- v0.3.2: reduce repetitive AI passes, improve forward progression and shot selection, first touches, ground snap/wrist/slap shot releases, one-timer logic and height-sensitive goalie coverage/poses.
+- v0.4: elevated shot types, backhands, tip-ins, goalie screens, goal celebrations, improved skating visuals.
+- v0.5: six selectable clubs and six skater archetypes; tactical presets, match-length selection, three-game cup and branching campaign with upgrades.
+- v0.5.1: campaign recruitment, bounded instant goal replays with skip, team colors, reusable deterministic smoke tests.
+
 ## Planned feature waves
 
 | Version | Focus |
@@ -34,15 +40,15 @@ Design principles: fast, fun arcade hockey inspired by the genre; keep assisted 
 | v0.2.4 | Complete: net collisions and goal-line detection. |
 | v0.2.5 | Complete: shot blocks, goalie rebounds and second-chance AI. |
 | v0.3 | Complete: vertical puck physics, height-aware collisions, saucer passing and AI integration. |
-| v0.3.1 | Elevated shooting, distinct shot types and one-timers. |
-| v0.3.2 | Goalie save animations, airborne rebounds and deflections. |
-| v0.3.3 | AI shot selection and offensive decision-making. |
-| v0.4 | Tactical AI: breakouts, offensive cycling, forechecks, rushes, defensive gaps and open passing lanes. |
-| v0.5 | Player attributes and distinct teams: speed, acceleration, agility, shooting, passing, strength, stickhandling, defense. |
+| v0.3.1 | Complete: core mechanics repair and attack decisions. |
+| v0.3.2 | Complete: balance, shot releases and goalie coverage. |
+| v0.4 | Complete: elevated shots, tips and screens; further tactical refinement remains. |
+| v0.5 | Complete: clubs, archetypes, tactical presets, cup and campaign foundations. |
+| v0.5.1 | Complete: recruitment, replay and regression suite. |
 | v0.6 | Penalties, power plays, line changes and stamina. |
 | v0.7 | Graphics, animation, skating poses, presentation and sound overhaul. |
-| v0.8 | Tournaments and playoffs. |
-| v0.9 | Roguelite campaign: roster building, progressively harder opponents, abilities and upgrades. |
+| v0.8 | Expand cup into full brackets/playoffs; optional local multiplayer if feasible. |
+| v0.9 | Expand the existing three-game campaign into longer, varied runs, abilities, deeper recruitment and progression. |
 | v1.0 | Polish, performance, accessibility and release testing. |
 
 ## Balance watchlist
@@ -100,6 +106,46 @@ Code review and saved scripted test evidence, not a fresh manual playtest. Prior
 | P2 | Regression and quality testing | Add reusable deterministic scenario tests, symmetric AI-vs-AI matches, human playtest checklist and device profiling. Track chance quality, pass success, turnovers, blocks, possession and frame time; no scripted result proves human fun. |
 
 Recommended next release: v0.3.1 focused on offensive decision-making plus existing passing/receiving defects, before layering on new shot types. The existing planned release labels remain proposals; finalize scope before implementation.
+
+## Fun-first overhaul implementation (v0.3.1–v0.5.1)
+
+Authorized by the user's request to improve existing mechanics first, then add new features. The two mechanics waves were committed before the three feature waves. The ten categories below describe delivered scope, not every aspirational subfeature.
+
+### Existing mechanics improved
+
+1. Offensive decision-making: carrier evaluates skating space, shot value, passing lanes and pressure; less repeated passing.
+2. Shooting: ground shot releases, differentiated snap/wrist/slap types, contextual one-timer timing and charge feedback.
+3. Passing/receiving: longer saucer range, first-touch deceleration, receive cooldown and less aggressive pass homing.
+4. Stick/puck collision: passive blade interception for grounded passes, existing height/body mechanics preserved.
+5. Switching and input: predictive puck/landing target, momentum-aware defender ranking and goal replay skip.
+6. Goaltending: height-dependent coverage and save poses, retained rebounds.
+7. Off-puck tactics: stronger role continuity and preset adjustments; improved carrier progress; full dynamic cycling not finished.
+8. Physicality: visible fall/stumble pose and existing checking/deking/protection retained; manual tuning pending.
+9. Match flow: goal skipping and optional period lengths (45/60/90 seconds). Rink remains 1200 x 559.7. Baseline skating physics unchanged; subsequent new archetypes intentionally vary individual speed.
+10. Performance/testing: scoreboard updates moved from physics steps to frames with unchanged-value checks, deterministic simulation, bounded replay buffer; device profiling not performed.
+
+### New features delivered
+
+1. Elevated snap/wrist/slap shooting, with automatic launch height and shared vertical physics.
+2. Backhand shots and AI one-timers.
+3. Stick tip-ins/deflections near the net.
+4. Goalie screens and butterfly/kick/glove feedback.
+5. Six skater archetypes affecting speed, shooting, passing, strength and endurance.
+6. Six selectable fictional clubs with different lineups and colors.
+7. Balanced/rush/conservative tactical presets.
+8. Goal celebrations and skippable instant replays using a bounded frame buffer.
+9. Three-game elimination cup and configurable quick play.
+10. Three-game branching roguelite campaign: choose opponents, upgrades or recruit players; opponents get harder as the run progresses.
+
+### Verification
+
+Final v0.5.1: 15 scenario assertions and six full simulated matches passed, including three AI-vs-AI and three scripted human-input games, with zero invalid physics states. AI-vs-AI shots: 16–8, 7–20, 16–23; scripted human vs AI: 22–3, 8–13, 12–13. Scripted human scores: 3–2 OT, 1–6, 0–7. This is not a direct before/after comparison because seeds, mechanics and test policies differ. The opposition now generates considerably more shots in these tests; Pro/All-Star may be too punishing, so tune after manual feedback.
+
+Reusable test: `node tests/smoke.cjs` (mock DOM/canvas, no dependencies). Test harness typo during the first v0.5 attempt was fixed and rerun before commit. No browser/device or deployment verification.
+
+### Remaining scope
+
+Full penalty/power-play/line-change systems, more advanced continuous tactical cycling and special teams, richer sound/crowd and animation assets, local multiplayer, full playoff brackets, and a longer campaign with more varied abilities/persistent progression remain future work. Current cup and campaign are playable foundations, not full versions of the longer-term designs. Do not present those deferred features as complete.
 
 ## Development practice
 
