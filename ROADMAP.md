@@ -1,6 +1,6 @@
 # BarToBar development roadmap
 
-Current release: **v0.2.4** — physical net collisions.
+Current release: **v0.2.5** — shot blocks and rebound reactions.
 
 Design principles: fast, fun arcade hockey inspired by the genre; keep assisted shot aiming, two-handed controls (WASD, left Shift, J pass/switch, Space shoot, K deke/poke, I hold to shield, L check), touch controls, momentum-based skating, and comparable core physics for both teams. Test every release and increment the visible version and commit message.
 
@@ -19,6 +19,8 @@ Design principles: fast, fun arcade hockey inspired by the genre; keep assisted 
 
 - v0.2.4: solid curved net footprints for skaters, AI detours, held puck exclusion, free puck post rebounds and damped mesh rebounds, substeps near the net to limit tunneling, whole-puck goal-line crossing. Rink dimensions and controls retained; elevated puck and crossbar physics remain v0.3 work.
 
+- v0.2.5: swept collision detection for shots hitting opposing skaters, directional ricochets retaining speed, brief pickup lock, goalie rebounds based on impact location and shot velocity, coordinated rebound pursuit/far-post support/defensive coverage. Preserves aim assist, skating and rink geometry.
+
 ## Planned feature waves
 
 | Version | Focus |
@@ -28,6 +30,7 @@ Design principles: fast, fun arcade hockey inspired by the genre; keep assisted 
 | v0.2.2 | Complete: open-ice spacing and selective defensive pressure. |
 | v0.2.3 | Complete: longer rink for open rushes. |
 | v0.2.4 | Complete: net collisions and goal-line detection. |
+| v0.2.5 | Complete: shot blocks, goalie rebounds and second-chance AI. |
 | v0.3 | Elevated puck physics, saucer passes, wrist/slapshot differentiation, deflections, rebound heights; keep aim assist. |
 | v0.4 | Tactical AI: breakouts, offensive cycling, forechecks, rushes, defensive gaps and open passing lanes. |
 | v0.5 | Player attributes and distinct teams: speed, acceleration, agility, shooting, passing, strength, stickhandling, defense. |
@@ -50,6 +53,8 @@ v0.2.2: three paired scripted matches showed average time with two or more defen
 v0.2.3: geometry and travel-time tests passed; three scripted games completed without invalid physics (Rookie 1–0, Pro 5–0, All-Star 2–1). Opponent shot creation remains weak in this sample and should be investigated separately. Live and manual gameplay unverified.
 
 v0.2.4: 12 mirrored net-collision/goal tests passed; three scripted full games ended with no invalid physics or skaters inside goal cages. Opponent shot creation remains a balance issue. Live/manual gameplay unverified.
+
+v0.2.5: mirrored block/rebound/assignment tests passed for both teams. Three full simulated games completed, including Pro sudden death overtime, without invalid physics. Across games 70 blocks and 31 goalie saves were observed. Opponent shot creation remains weak in the scripted sample (five Boston attempts total); investigate separately. Live/manual gameplay unverified.
 
 ## Development practice
 
