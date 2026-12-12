@@ -63,6 +63,44 @@ v0.2.5: mirrored block/rebound/assignment tests passed for both teams. Three ful
 
 v0.3: 12 vertical-physics checks, 10 control/trajectory checks, and mirrored AI lane/landing checks passed. Three full scripted games completed without invalid states, with 25 saucer attempts (12 Tampa, 13 Boston), 13 same-team receptions, 45 shot blocks, 15 goalie saves, and peak observed heights 20–28. AI shot creation remains weak (two Boston attempts total in this sample). Long saucers can land short due to the capped launch speed; normal passes still release on key-up. Physics uses simplified fixed-height body/goal geometry and a closed rink boundary; no manual/device or live deployment verification. Elevated shooting is deferred.
 
+## Fun-first priority backlog (ranked, v0.3 review)
+
+These are priorities, not authorization to implement or a renumbering of the release history. Keep current rink dimensions and skating feel; keep aim assist. Prioritize quick-play quality before major modes.
+
+| Rank | Improvement | Intended payoff |
+| --- | --- | --- |
+| 1 | Threatening offensive AI and shot selection | Breakouts, pressure escapes, attack lanes, deliberate passes, timely shots, rebounds and one-timers; opponents should threaten rather than merely defend. |
+| 2 | Shooting variety and skill expression | Snap/wrist/slap shots, height and directional aim, one-timers, backhands, better release feedback; retain aim assist. |
+| 3 | Responsive puck control and passing | Predictable receiver selection, useful saucers, stick interception geometry, clean first touches and reliable player switching. |
+| 4 | Goaltending and net-front battles | Readable save types, goalie movement, lateral chances, screens, tips and second-chance goals; balanced save rates. |
+| 5 | Physicality and hit feedback | Momentum-based checks with clear contact, stumbling/fall and recovery animations, fair protection and cooldowns. |
+| 6 | Individual skater attributes and team identities | Distinct snipers, playmakers, speedsters, power forwards, defensive players and goalies; meaningful tradeoffs and roster choices. |
+| 7 | Moment-to-moment presentation | Skating/stick animations, distinct impact sounds, crowd/goal horn, celebrations and short skippable replay/slow motion. |
+| 8 | Tactical variety and situational hockey | Controlled breakouts, cycling, odd-man rushes, forechecking and optional simplified special teams; avoid rule-heavy interruptions by default. |
+| 9 | More teams, quick-play formats and tournament progression | Match variety, selectable teams, brackets, difficulty options and local two-player if input support is feasible. |
+| 10 | Roguelite campaign and progression | Branching opponents, recruitment, upgrades and playstyle-changing abilities; build after quick play is consistently enjoyable. |
+
+## Existing mechanics audit (v0.3)
+
+Code review and saved scripted test evidence, not a fresh manual playtest. Priorities P0 = address next, P1 = refine soon, P2 = polish. No gameplay changes in this review.
+
+| Priority | Existing system | Finding / proposed work |
+| --- | --- | --- |
+| P0 | Opponent attack and difficulty | v0.3 scripted games: Tampa 72 shot attempts vs Boston 2. Carrier AI drives toward a narrow fixed destination, only randomly shoots within 260 units, and passes primarily under close pressure. Evaluate lane quality, pressure, shot value, pass options and transition play before increasing defensive difficulty. Measure possession, zone entries, chances, attempts and goals in balanced AI-vs-AI and human tests. |
+| P0 | Shooting and one-timers | Every shot uses ground-level release and the same aim function, with charge primarily increasing speed. One-timers currently depend on holding Space during the pass. Add clear shot types, timing, contextual aim and release feedback; preserve assisted aiming. |
+| P0 | Receiving and saucers | v0.3 sample 13/25 same-team saucer receptions; launch speed cap can cause long passes to land short. Receiver lead and direction should match the chosen pass trajectory; tune first-touch control, air/ground transitions and target prediction. |
+| P1 | Stick interception and puck collisions | Ground passes use proximity-based pickup, while high passes use body collision and height gates; the AI estimates blade geometry that does not yet correspond to a dedicated passive physical stick collision. Make stick geometry consistent, tune collision order near goalies/posts, test deflections and loose-puck recovery. |
+| P1 | Player switching and input | J switches through a history of skaters when loose; it can eventually select a distant player rather than the best defender. Tap/hold passing now releases on key-up. Improve contextual selection, targeting cues, input cancellation and touch/controller ergonomics without adding unnecessary buttons. |
+| P1 | Goalie saves and rebounds | Goalie positioning, reaction and directional rebounds exist, but saves use a largely fixed proximity box and height gate. Introduce coverage-based shot evaluation, readable save poses, lateral movement and appropriate rebounds. |
+| P1 | Offensive support, defense and rebound roles | Roles and open-space search exist; fixed slot templates, close marking and rebound assignments can still cause congestion or role switching. Tune spacing, off-puck movement, controlled entries and box-outs without enlarging the rink again. |
+| P1 | Checking, dekes and puck protection | Existing momentum hits, lateral impulse dekes and stamina/cooldowns need manual balance; add clearer contact/recovery feedback and prevent repetitive exploitation. |
+| P2 | Skating and stamina | Current 1200 x 559.7 surface and tested skating speeds are approved; keep them. Verify turns, stops, sprint recovery, net detours and touch feel; change only demonstrated issues. |
+| P2 | Faceoffs and match flow | Timing-based J faceoffs and one-minute periods exist. Test reaction windows, fairness, faceoff indicators, overtime duration and skippable goal stoppages with real players. |
+| P2 | Audio, rendering and performance | Synthesized sounds, particles and cached rink already exist. Improve visual readability and sound variety; stats currently update DOM on each physics step, so move unchanged scoreboard writes out of the hot loop and profile on iPad/Safari before expanding effects. |
+| P2 | Regression and quality testing | Add reusable deterministic scenario tests, symmetric AI-vs-AI matches, human playtest checklist and device profiling. Track chance quality, pass success, turnovers, blocks, possession and frame time; no scripted result proves human fun. |
+
+Recommended next release: v0.3.1 focused on offensive decision-making plus existing passing/receiving defects, before layering on new shot types. The existing planned release labels remain proposals; finalize scope before implementation.
+
 ## Development practice
 
 Keep future feature waves separate. Reuse existing systems, avoid unnecessary dependencies, audit and test both teams, preserve responsive controls and performance. Do not implement planned features until requested.
