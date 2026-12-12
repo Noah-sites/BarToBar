@@ -1,6 +1,6 @@
 # BarToBar development roadmap
 
-Current release: **v0.2.5** — shot blocks and rebound reactions.
+Current release: **v0.3** — vertical puck physics and saucer passing.
 
 Design principles: fast, fun arcade hockey inspired by the genre; keep assisted shot aiming, two-handed controls (WASD, left Shift, J pass/switch, Space shoot, K deke/poke, I hold to shield, L check), touch controls, momentum-based skating, and comparable core physics for both teams. Test every release and increment the visible version and commit message.
 
@@ -21,6 +21,8 @@ Design principles: fast, fun arcade hockey inspired by the genre; keep assisted 
 
 - v0.2.5: swept collision detection for shots hitting opposing skaters, directional ricochets retaining speed, brief pickup lock, goalie rebounds based on impact location and shot velocity, coordinated rebound pursuit/far-post support/defensive coverage. Preserves aim assist, skating and rink geometry.
 
+- v0.3: three completed waves: shared puck height and gravity, landing bounces and height-aware collisions; tap/hold J saucer passing with receiver-calibrated trajectories and charge indicator; AI loft selection and landing anticipation for both teams. Ground shooting, aim assist, rink geometry and skating retained.
+
 ## Planned feature waves
 
 | Version | Focus |
@@ -31,7 +33,10 @@ Design principles: fast, fun arcade hockey inspired by the genre; keep assisted 
 | v0.2.3 | Complete: longer rink for open rushes. |
 | v0.2.4 | Complete: net collisions and goal-line detection. |
 | v0.2.5 | Complete: shot blocks, goalie rebounds and second-chance AI. |
-| v0.3 | Elevated puck physics, saucer passes, wrist/slapshot differentiation, deflections, rebound heights; keep aim assist. |
+| v0.3 | Complete: vertical puck physics, height-aware collisions, saucer passing and AI integration. |
+| v0.3.1 | Elevated shooting, distinct shot types and one-timers. |
+| v0.3.2 | Goalie save animations, airborne rebounds and deflections. |
+| v0.3.3 | AI shot selection and offensive decision-making. |
 | v0.4 | Tactical AI: breakouts, offensive cycling, forechecks, rushes, defensive gaps and open passing lanes. |
 | v0.5 | Player attributes and distinct teams: speed, acceleration, agility, shooting, passing, strength, stickhandling, defense. |
 | v0.6 | Penalties, power plays, line changes and stamina. |
@@ -55,6 +60,8 @@ v0.2.3: geometry and travel-time tests passed; three scripted games completed wi
 v0.2.4: 12 mirrored net-collision/goal tests passed; three scripted full games ended with no invalid physics or skaters inside goal cages. Opponent shot creation remains a balance issue. Live/manual gameplay unverified.
 
 v0.2.5: mirrored block/rebound/assignment tests passed for both teams. Three full simulated games completed, including Pro sudden death overtime, without invalid physics. Across games 70 blocks and 31 goalie saves were observed. Opponent shot creation remains weak in the scripted sample (five Boston attempts total); investigate separately. Live/manual gameplay unverified.
+
+v0.3: 12 vertical-physics checks, 10 control/trajectory checks, and mirrored AI lane/landing checks passed. Three full scripted games completed without invalid states, with 25 saucer attempts (12 Tampa, 13 Boston), 13 same-team receptions, 45 shot blocks, 15 goalie saves, and peak observed heights 20–28. AI shot creation remains weak (two Boston attempts total in this sample). Long saucers can land short due to the capped launch speed; normal passes still release on key-up. Physics uses simplified fixed-height body/goal geometry and a closed rink boundary; no manual/device or live deployment verification. Elevated shooting is deferred.
 
 ## Development practice
 
