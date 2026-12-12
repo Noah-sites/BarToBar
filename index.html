@@ -22,7 +22,7 @@ function release(p,vx,vy,kind,target=null){puck.owner=null;let [nx,ny]=norm(vx,v
 function pass(p){if(puck.owner!==p)return;let mates=players.filter(q=>q.t===p.t&&q!==p&&q.stun<=0);if(!mates.length)return;let [ax,ay]=input();if(p.t!==0||len(ax,ay)<.15){ax=dir(p.t);ay=0}let best=mates.map(q=>{let dx=q.x-p.x,dy=q.y-p.y,d=len(dx,dy),[nx,ny]=norm(dx,dy);let nearest=999;for(const e of players.filter(e=>e.t!==p.t)){let k=clamp(((e.x-p.x)*dx+(e.y-p.y)*dy)/(d*d||1),0,1);nearest=Math.min(nearest,len(e.x-(p.x+dx*k),e.y-(p.y+dy*k)))}return {q,s: (nx*ax+ny*ay)*100-d*.095+clamp(nearest,0,65)*.65}}).sort((a,b)=>b.s-a.s)[0].q;let lead=dist(p,best)/660,[nx,ny]=norm(best.x+best.vx*lead*.55-p.x,best.y+best.vy*lead*.55-p.y);release(p,nx*660,ny*660,'pass',best);if(p.t===0){selected=best;announce('PASS',.5)}beep(270,.07)}
 function shoot(p,power=.65){if(puck.owner!==p)return;let goal=goalies[1-p.t],gx=p.t===0?GR:GL;let y=CY+(goal.y>CY?-37:37)+rand(-10,10);if(p.t===0){let [ax,ay]=input();if(Math.abs(ay)>.35)y=CY+ay*45;}else if(diff===0)y+=rand(-32,32);let [nx,ny]=norm(gx-p.x,y-p.y);if(nx*dir(p.t)<.05){nx=dir(p.t);ny=0}let speed=650+power*380;release(p,nx*speed,ny*speed,'shot');shots[p.t]++;stats();beep(115,.12,'sawtooth',.045);burst(p.x,p.y,8,'#e8faff',75);if(p.t===0)announce(power>.78?'SLAP SHOT':'SHOT',.7)}
 function input(){let x=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+joy.x,y=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0)+joy.y;let d=len(x,y);return d>1?[x/d,y/d]:[x,y]}
-function check(p,ai=false){if(p.check>0||p.stun>0||p.cool>0)return;p.check=.55;p.cool=.83;let opponents=players.filter(q=>q.t!==p.t).sort((a,b)=>dist(a,p)-dist(b,p));let target=opponents[0];if(target&&dist(target,p)<85){let [nx,ny]=norm(target.x-p.x,target.y-p.y);p.vx+=nx*200;p.vy+=ny*200;p.fx=nx;p.fy=ny}else{p.vx+=p.fx*165;p.vy+=p.fy*165}if(!ai)beep(85,.09)}
+function check(p,ai=false,preferred=null){if(p.check>0||p.stun>0||p.cool>0)return;p.check=.55;p.cool=.83;let opponents=players.filter(q=>q.t!==p.t).sort((a,b)=>dist(a,p)-dist(b,p));let target=preferred||opponents[0];if(target&&dist(target,p)<85){let [nx,ny]=norm(target.x-p.x,target.y-p.y);p.vx+=nx*200;p.vy+=ny*200;p.fx=nx;p.fy=ny}else{p.vx+=p.fx*165;p.vy+=p.fy*165}if(!ai)beep(85,.09)}
 function hit(a,b){if(b.stun>.12||a.hit)return;a.hit=true;b.stun=.85;let [nx,ny]=norm(b.x-a.x,b.y-a.y);b.vx=nx*245;b.vy=ny*245;if(puck.owner===b){release(b,nx*300,ny*300,'loose');puck.lock=.22}burst(b.x,b.y,15,'#e9f9ff',170);screenShake=5;beep(65,.15,'sawtooth',.07);if(a.t===0)announce('BIG HIT!',.7)}
 function switchPlayer(){if(puck.owner?.t===0){selected=puck.owner;return}let sorted=players.filter(p=>p.t===0).sort((a,b)=>dist(a,puck)-dist(b,puck));selected=sorted.find(p=>p!==selected)||sorted[0]}
 function keyDown(code){if(keys.has(code))return;keys.add(code);if(code==='Escape'){togglePause();return}if(mode!=='play'||delay>0)return;if(code==='KeyJ'){if(puck.owner===selected)pass(selected);else switchPlayer()}if(code==='KeyL')check(selected);if(code==='Space'){if(puck.owner===selected){shooting=true;charge=0}else if(puck.kind==='pass'&&puck.target===selected){queuedShot=true}}}
@@ -54,17 +54,62 @@ function skate(p,ax,ay,speed,dt,controlled){
  const cap=Math.max(speed*1.12,v*Math.exp(-2.2*dt)),actual=len(p.vx,p.vy);
  if(actual>cap&&actual>0){p.vx*=cap/actual;p.vy*=cap/actual}
 }
+// Defensive assignments are calculated once per physics step, not separately by every skater.
+let defensePlan=null;
+function planDefense(){
+ const carrier=puck.owner;if(!carrier)return null;
+ const t=1-carrier.t,d=dir(t),gx=t===0?GL:GR;
+ const available=players.filter(p=>p.t===t&&p!==selected&&p.stun<=0);
+ const cost=p=>dist(p,carrier)+Math.max(0,(p.x-carrier.x)*d)*.32;
+ const primary=available.slice().sort((a,b)=>cost(a)-cost(b))[0];
+ const others=available.filter(p=>p!==primary);
+ const support=others.slice().sort((a,b)=>(cost(a)+(a.i>=3?0:65))-(cost(b)+(b.i>=3?0:65)))[0];
+ const marks=new Map();
+ const attackers=players.filter(p=>p.t===carrier.t&&p!==carrier&&p.stun<=0).sort((a,b)=>(Math.abs(a.x-gx)+Math.abs(a.y-CY)*.6)-(Math.abs(b.x-gx)+Math.abs(b.y-CY)*.6));
+ for(const a of attackers){const candidates=others.filter(p=>p!==support&&!marks.has(p));if(!candidates.length)break;const marker=candidates.sort((p,q)=>dist(p,a)-dist(q,a))[0];marks.set(marker,a)}
+ return {carrier,t,gx,primary,support,marks};
+}
 function movement(p,dt){let ax=0,ay=0,speed=188,owning=puck.owner===p;let d=dir(p.t);p.cool=Math.max(0,p.cool-dt);p.stun=Math.max(0,p.stun-dt);p.check=Math.max(0,p.check-dt);if(!p.check)p.hit=false;if(p.stun>0){p.vx*=Math.exp(-1.65*dt);p.vy*=Math.exp(-1.65*dt);p.edge=0}else if(p===selected&&p.t===0){[ax,ay]=input();if(len(ax,ay)<.1&&puck.kind==='pass'&&puck.target===p){let [nx,ny]=norm(puck.x+puck.vx*.10-p.x,puck.y+puck.vy*.10-p.y);ax=nx*.55;ay=ny*.55;}let sprint=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&p.energy>.02;if(sprint&&len(ax,ay)>.1){speed=265;p.energy=Math.max(0,p.energy-dt*.34)}else p.energy=Math.min(1,p.energy+dt*.22);if(owning&&shooting)speed*=.72;if(p.check>.25)speed*=1.2;}else{let targetX=p.x,targetY=p.y;let team=players.filter(q=>q.t===p.t),chaser=team.slice().sort((a,b)=>dist(a,puck)-dist(b,puck))[0];if(chaser===selected&&p.t===0&&dist(selected,puck)>80&&len(...input())<.15)chaser=team.filter(q=>q!==selected).sort((a,b)=>dist(a,puck)-dist(b,puck))[0];let carrier=puck.owner,attack=carrier?.t===p.t;let threat=carrier&&carrier.t!==p.t;let def=p.i>=3;speed=p.t===1?[157,181,204][diff]:174;
 if(owning){targetX=p.t===0?GR-115:GL+115;targetY=CY+Math.sin(clock*.9+p.i)*55;let gd=Math.abs(p.x-(p.t===0?GR:GL));let enemy=players.filter(q=>q.t!==p.t).sort((a,b)=>dist(p,a)-dist(p,b))[0];if(p.cool===0){if(gd<260&&Math.abs(p.y-CY)<155&&Math.random()<dt*(p.t===1?[.9,2.0,3.0][diff]:1.3)){shoot(p,rand(.45,.9))}else if(enemy&&dist(enemy,p)<72&&Math.random()<dt*3){pass(p)}}}
 else if(puck.kind==='pass'&&puck.target===p){targetX=puck.x+puck.vx*.11;targetY=puck.y+puck.vy*.11}
-else if(!attack&&chaser===p){targetX=puck.x+(carrier?carrier.vx*.15:puck.vx*.10);targetY=puck.y+(carrier?carrier.vy*.15:puck.vy*.10);speed*=1.12;if(threat&&dist(p,carrier)<48&&p.cool===0&&Math.random()<dt*(p.t===1?[.6,1.5,3][diff]:.7))check(p,true)}
+else if(threat&&defensePlan?.t===p.t){
+ const plan=defensePlan, gap=dist(p,carrier), ownGoal=plan.gx;
+ const pressure=p===plan.primary;
+ const [gx,gy]=norm(ownGoal-carrier.x,CY-carrier.y);
+ if(pressure){
+  const lead=clamp(gap/Math.max(speed,1)*.36,.08,.42);
+  targetX=carrier.x+carrier.vx*lead+gx*10;targetY=carrier.y+carrier.vy*lead+gy*10;
+  speed*=p.t===1?[1.15,1.26,1.34][diff]:1.26;
+  if(gap<46&&p.cool===0&&p.check===0)check(p,true,carrier);
+ }else if(p===plan.support){
+  // Close the gap from the goal side without stacking on the first defender.
+  const deep=Math.abs(carrier.x-ownGoal)<rx(330);
+  const offset=deep?46:76;
+  const side=(plan.primary?.y??CY)<=carrier.y?1:-1;
+  targetX=carrier.x+gx*offset-gy*side*35+carrier.vx*.12;
+  targetY=carrier.y+gy*offset+gx*side*35+carrier.vy*.12;
+  speed*=1.15;
+  if(deep&&gap<36&&p.cool===0&&p.check===0&&dist(plan.primary||p,carrier)>48)check(p,true,carrier);
+ }else{
+  const mark=plan.marks.get(p);
+  if(mark){
+   const [mx,my]=norm(ownGoal-mark.x,CY-mark.y);
+   targetX=mark.x+mx*44+mark.vx*.13;targetY=mark.y+my*44+mark.vy*.13;
+   // Prioritize the slot if the assigned attacker is far from the net.
+   if(p.i>=3&&Math.abs(mark.x-ownGoal)>rx(370)){targetX=targetX*.55+(ownGoal+d*rx(155))*.45;targetY=targetY*.7+CY*.3}
+   speed*=1.08;
+  }else{targetX=ownGoal+d*rx(150);targetY=CY+(p.i%2?65:-65)}
+ }
+ targetX=clamp(targetX,L+16,R-16);targetY=clamp(targetY,T+16,B-16);
+}
+else if(!attack&&chaser===p){targetX=puck.x+puck.vx*.10;targetY=puck.y+puck.vy*.10;speed*=1.12}
 else if(attack){let anchor=carrier.x;targetX=clamp(anchor+d*rx(def?-170:p.i===0?80:120),rx(160),rx(840));targetY=CY+ry(p.i===1?-145:p.i===2?145:p.i===3?-92:p.i===4?92:0);if(!def&&Math.abs(anchor-(p.t===0?GR:GL))<220){targetX=clamp(anchor+d*45,rx(150),rx(850));targetY=CY+(p.i===1?-83:p.i===2?83:0)}}
 else{let base=p.t===0?GL:GR;targetX=clamp(base+d*rx(def?140:290)+ (puck.x-CX)*.22,rx(150),rx(850));targetY=CY+ry(p.i===1?-120:p.i===2?120:p.i===3?-68:p.i===4?68:0);if(threat&&p.i===0){targetX=clamp(carrier.x-d*100,rx(140),rx(860));targetY=carrier.y*.65+CY*.35}}
 let dx=targetX-p.x,dy=targetY-p.y;[ax,ay]=norm(dx,dy);let slow=clamp(len(dx,dy)/32,0,1);ax*=slow;ay*=slow;for(let q of team){if(q===p)continue;let dd=dist(p,q);if(dd<37&&dd>0){ax+=(p.x-q.x)/dd*.4;ay+=(p.y-q.y)/dd*.4}}let n=len(ax,ay);if(n>1){ax/=n;ay/=n}}
 if(!p.stun)skate(p,ax,ay,speed,dt,p===selected&&p.t===0);p.x+=p.vx*dt;p.y+=p.vy*dt;bound(p,13);let v=len(p.vx,p.vy);if(v>65&&p.edge>.28&&Math.random()<dt*(12+35*p.edge)){burst(p.x-p.fx*10,p.y-p.fy*10,2,'#ffffff',35+45*p.edge)}else if(v>140&&len(ax,ay)>.2&&Math.random()<dt*9)burst(p.x-p.fx*9,p.y-p.fy*9,1,'#ffffff',24)}
 function bound(p,r){let minx=L+r,maxx=R-r,miny=T+r,maxy=B-r;p.x=clamp(p.x,minx,maxx);p.y=clamp(p.y,miny,maxy);let cr=53,cx=clamp(p.x,L+cr,R-cr),cy=clamp(p.y,T+cr,B-cr),dx=p.x-cx,dy=p.y-cy,dd=len(dx,dy);if(dd>cr-r){let nx=dx/dd,ny=dy/dd;p.x=cx+nx*(cr-r);p.y=cy+ny*(cr-r);let v=p.vx*nx+p.vy*ny;if(v>0){let bounce='i'in p?1.12:1.6;p.vx-=v*nx*bounce;p.vy-=v*ny*bounce}}let rebound='i'in p?-.12:-.55;if((p.x===minx&&p.vx<0)||(p.x===maxx&&p.vx>0))p.vx*=rebound;if((p.y===miny&&p.vy<0)||(p.y===maxy&&p.vy>0))p.vy*=rebound}
 function goal(t){score[t]++;stats();burst(puck.x,puck.y,48,t===0?'#42c6ff':'#ff7860',260);screenShake=9;beep(380,.6,'sawtooth',.08);announce(t===0?'GOAL! • TAMPA SURGE':'GOAL! • BOSTON BRAWLERS',2.3);delay=2.3;afterDelay=period>3?'finish':'faceoff';puck.vx=puck.vy=0;shooting=false;charge=0}
-function update(dt){clock+=dt;particles=particles.filter(p=>p.life>0);for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}screenShake=Math.max(0,screenShake-dt*25);if(mode!=='play')return;if(msgT>0){msgT-=dt;if(msgT<=0)$('status').textContent=''}if(delay>0){delay-=dt;if(delay<=0){if(afterDelay==='finish'){finish();return}if(afterDelay==='faceoff'){resetFaceoff();return}}return}if(period<=3){remaining=Math.max(0,remaining-dt);if(remaining<=0){nextPeriod();return}}stats();if(shooting){if(puck.owner!==selected){shooting=false;charge=0}else charge=clamp(charge+dt*1.45,0,1)}for(let p of players)movement(p,dt);for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){let a=players[i],b=players[j],dx=b.x-a.x,dy=b.y-a.y,d=len(dx,dy);if(d<31&&d>.01){if(a.t!==b.t){if(a.check>.12)hit(a,b);if(b.check>.12)hit(b,a)}let shift=(31-d)*.5;a.x-=dx/d*shift;a.y-=dy/d*shift;b.x+=dx/d*shift;b.y+=dy/d*shift;bound(a,13);bound(b,13)}}
+function update(dt){clock+=dt;particles=particles.filter(p=>p.life>0);for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}screenShake=Math.max(0,screenShake-dt*25);if(mode!=='play')return;if(msgT>0){msgT-=dt;if(msgT<=0)$('status').textContent=''}if(delay>0){delay-=dt;if(delay<=0){if(afterDelay==='finish'){finish();return}if(afterDelay==='faceoff'){resetFaceoff();return}}return}if(period<=3){remaining=Math.max(0,remaining-dt);if(remaining<=0){nextPeriod();return}}stats();if(shooting){if(puck.owner!==selected){shooting=false;charge=0}else charge=clamp(charge+dt*1.45,0,1)}defensePlan=planDefense();for(let p of players)movement(p,dt);for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){let a=players[i],b=players[j],dx=b.x-a.x,dy=b.y-a.y,d=len(dx,dy);if(d<31&&d>.01){if(a.t!==b.t){if(a.check>.12)hit(a,b);if(b.check>.12)hit(b,a)}let shift=(31-d)*.5;a.x-=dx/d*shift;a.y-=dy/d*shift;b.x+=dx/d*shift;b.y+=dy/d*shift;bound(a,13);bound(b,13)}}
 for(let g of goalies){let ownSide=(puck.x-CX)*dir(g.t)<0;let target=clamp(CY+(puck.y-CY)*(ownSide?.67:.25),G1+8,G2-8);let old=g.y;g.y+=clamp(target-g.y,-dt*(g.t===1?[100,155,200][diff]:165),dt*(g.t===1?[100,155,200][diff]:165));g.vy=(g.y-old)/dt;g.flash=Math.max(0,g.flash-dt)}
 if(puck.owner){let p=puck.owner;puck.x=p.x+p.fx*18;puck.y=p.y+p.fy*18;puck.vx=p.vx;puck.vy=p.vy;for(let e of players){if(e.t!==p.t&&e.stun<=0&&dist(e,puck)<13&&e.cool<=0&&len(e.vx-p.vx,e.vy-p.vy)>65){release(p,e.fx*180,e.fy*180,'loose');e.cool=.5;puck.lock=.12;break}}}else{puck.lock=Math.max(0,puck.lock-dt);let oldX=puck.x,oldY=puck.y;puck.x+=puck.vx*dt;puck.y+=puck.vy*dt;let fr=Math.pow(puck.kind==='shot'?.65:puck.kind==='pass'?.77:.38,dt);puck.vx*=fr;puck.vy*=fr;for(let g of goalies){if(Math.abs(puck.x-g.x)<22&&Math.abs(puck.y-g.y)<(puck.kind==='shot'?19:24)&&puck.vx*dir(g.t)<0){puck.x=g.x+dir(g.t)*23;puck.vx=dir(g.t)*rand(150,290);puck.vy=rand(-180,180);puck.kind='loose';puck.lock=.16;g.flash=.32;burst(g.x,g.y,10,'#b8eaff',75);beep(150,.08);announce('SAVE!',.7);break}}
 if((oldX>GL&&puck.x<=GL&&puck.vx<0)||(oldX<GR&&puck.x>=GR&&puck.vx>0)){let gx=puck.x<=GL?GL:GR;let yy=oldY+(puck.y-oldY)*(gx-oldX)/(puck.x-oldX||1);if(yy>G1+4&&yy<G2-4){goal(gx===GR?0:1);return}}
