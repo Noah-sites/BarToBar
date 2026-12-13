@@ -1,6 +1,6 @@
 # BarToBar development roadmap
 
-Current release: **v0.5.3** — faster human saucer passes.
+Current release: **v0.5.4** — AI-versus-AI spectator mode.
 
 Design principles: fast, fun arcade hockey inspired by the genre; keep assisted shot aiming, two-handed controls (WASD, left Shift, J pass/switch, Space shoot, K deke/poke, I hold to shield, L check), touch controls, momentum-based skating, and comparable core physics for both teams. Test every release and increment the visible version and commit message.
 
@@ -160,6 +160,12 @@ Controlled matched 48-scenario passing test: ground 24/24 both versions; saucer 
 Human saucers previously had an approximately 0.94-second minimum flight at mid charge, including very short passes. Flight duration now scales with predicted receiver distance, using a 0.22-second minimum and target horizontal speed of 1050 units/s before player attributes. A per-flight arcade gravity adjustment preserves the selected loft; ordinary shots and AI saucer trajectories retain their original gravity. Fast saucers settle on landing rather than bouncing high. Directional pass assistance, interception and body collision rules remain.
 
 Stationary-target mid-charge flight times (150/250/400/650/850 units): before 0.941/0.941/0.941/0.941/0.966 s; after 0.220/0.221/0.366/0.608/0.804 s. Matched controlled passing scenarios: 20/24 to 24/24 saucer receptions, ground passes 24/24 both versions. All 15 smoke scenarios and six scripted matches passed with zero invalid states. These are simulated checks, not manual gameplay; live deployment remains unverified.
+
+### v0.5.4 spectator mode
+
+Main-menu mode selector now includes Spectate · AI vs AI. Choose both clubs, shared AI difficulty and period length; both teams play autonomously with balanced tactics, equal difficulty settings, randomized faceoffs and no human passing assist or active player selection. Human gameplay input is disabled except pause and replay skipping; touch gameplay controls are hidden. Match results return to the menu for another pairing. Quick play, cup and campaign restore normal human controls.
+
+Twelve targeted checks passed, covering menu selection, teams, equal difficulty, control hiding, period length, blocked human faceoff/gameplay actions, pause/resume, replay skip, match end and restoration of human mode. Three spectator matches completed on Rookie, Pro and All-Star (scores 3–4, 7–5, 2–4), with zero invalid physics states and no assisted passes. Existing 15-scenario/six-match smoke suite also passed. Club archetype differences remain intentional; equal difficulty is not a guarantee of equal team strength. Manual browser/device and live deployment verification remain outstanding.
 
 ## Development practice
 
