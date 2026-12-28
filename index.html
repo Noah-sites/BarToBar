@@ -51,7 +51,24 @@ function own(p){const receiving=puck.kind==='pass'&&puck.last?.t===p.t;p.receive
 function release(p,vx,vy,kind,target=null){p.guard=false;p.stickSide=0;puck.owner=null;let [nx,ny]=norm(vx,vy);const spot=outsideNet({x:p.x+nx*19,y:p.y+ny*19},4,p);puck.x=spot.x;puck.y=spot.y;puck.z=puck.vz=0;puck.vx=vx;puck.vy=vy;puck.last=p;puck.lock=kind==='pass'?.28:.20;puck.kind=kind;puck.target=target;puck.tipped=false;puck.attackTeam=kind==='shot'?p.t:null;puck.reboundUntil=kind==='shot'?clock+1.7:0;puck.pickupUntil=0;puck.saucer=false;puck.flightGravity=0;puck.assisted=kind==='pass'&&humanPass(p);puck.passStart=clock;passHold=null;p.cool=.28}
 let passHold=null;
 const humanPass=p=>p.t===0&&!aiBoth;
-function passTarget(p,aim=input()){const mates=players.filter(q=>q.t===p.t&&q!==p&&q.stun<=0);if(!mates.length)return null;let [ax,ay]=aim;const directed=len(ax,ay)>.15;if(!directed){ax=p.fx||dir(p.t);ay=p.fy||0}const enemies=players.filter(e=>e.t!==p.t&&e.stun<=0);const [ux,uy]=norm(ax,ay);let best=null,bestScore=-Infinity;for(const q of mates){const dx=q.x-p.x,dy=q.y-p.y,d=len(dx,dy),[nx,ny]=norm(dx,dy),alignment=nx*ux+ny*uy;const lane=laneClear(p,q,enemies),space=enemies.reduce((m,e)=>Math.min(m,dist(e,q)),90);const score=alignment*(directed?260:100)-d*.035+Math.min(lane,65)*.45+space*.24+(alignment>.72?32:0);if(score>bestScore){best=q;bestScore=score}}return best}
+function passTarget(p,aim=input()){
+ const mates=players.filter(q=>q.t===p.t&&q!==p&&q.stun<=0);
+ if(!mates.length)return null;
+ const directed=len(...aim)>.15;
+ const [ux,uy]=norm(...(directed?aim:[p.fx||dir(p.t),p.fy||0]));
+ const enemies=players.filter(e=>e.t!==p.t&&e.stun<=0);
+ let best=null,bestScore=-Infinity;
+ for(const q of mates){
+  const dx=q.x-p.x,dy=q.y-p.y,d=len(dx,dy),[nx,ny]=norm(dx,dy);
+  const alignment=nx*ux+ny*uy,lane=laneClear(p,q,enemies);
+  const space=enemies.reduce((m,e)=>Math.min(m,dist(e,q)),90);
+  const score=directed
+   ?alignment*260-d*.035+Math.min(lane,65)*.45+space*.24+(alignment>.72?32:0)
+   :alignment*52-d*.08+Math.min(lane,78)*1.15+space*.52;
+  if(score>bestScore){best=q;bestScore=score}
+ }
+ return best;
+}
 function receiveAim(p){const air=airborneTarget();if(air)return air;const t=clamp(dist(p,puck)/Math.max(1,len(puck.vx,puck.vy)),.035,.30);return {x:clamp(puck.x+puck.vx*t,L+16,R-16),y:clamp(puck.y+puck.vy*t,T+16,B-16)}}
 function pass(p,loft=null,receiver=null){if(puck.owner!==p)return;let mates=players.filter(q=>q.t===p.t&&q!==p&&q.stun<=0);if(!mates.length)return;let [ax,ay]=input();if(aiBoth||p.t!==0||len(ax,ay)<.15){ax=dir(p.t);ay=0}let enemies=players.filter(e=>e.t!==p.t&&e.stun<=0);let best=mates.includes(receiver)?receiver:humanPass(p)?passTarget(p):mates.map(q=>{let dx=q.x-p.x,dy=q.y-p.y,d=len(dx,dy),[nx,ny]=norm(dx,dy);let lead=d/720,spot={x:q.x+q.vx*lead*.85,y:q.y+q.vy*lead*.85};let nearest=laneClear(p,spot,enemies),space=enemies.reduce((m,e)=>Math.min(m,dist(e,spot)),90);return {q,s:(nx*ax+ny*ay)*(p===selected&&!aiBoth?100:55)-d*.095+clamp(nearest,0,65)*.95+space*.36}}).sort((a,b)=>b.s-a.s)[0].q;if(loft==null)loft=chooseSaucer(p,best,enemies);if(loft>0){launchSaucer(p,best,loft)}else{let speed=(humanPass(p)?820:720)*attr(p,'pass'),lead=clamp(dist(p,best)/speed,0,.85),spot={x:clamp(best.x+best.vx*lead*.90,L+18,R-18),y:clamp(best.y+best.vy*lead*.90,T+18,B-18)},[nx,ny]=norm(spot.x-p.x,spot.y-p.y);release(p,nx*speed,ny*speed,'pass',best)}if(p.t===0&&!aiBoth){selected=best;announce(loft>0?'SAUCER PASS':'PASS',.5)}beep(loft>0?340:270,.07)}
 // AI only lofts passes when the blade/interception lane is threatened but the body is clear.
@@ -125,13 +142,20 @@ function keyDown(code){if(keys.has(code))return;keys.add(code);if(code==='Escape
 function keyUp(code){keys.delete(code);if(aiBoth)return;if(code==='KeyJ'&&passHold){const h=passHold;passHold=null;if(mode==='play'&&delay<=0&&!faceoff&&puck.owner===h.p){const held=clock-h.start,aim=input(),target=len(...aim)>.15?passTarget(h.p,aim):h.target||passTarget(h.p,h.aim);pass(h.p,held>=.12?clamp((held-.12)/.48,.01,1):0,target)}}if(code==='Space'){queuedShot=false;if(shooting&&mode==='play'&&delay<=0&&puck.owner===selected)shoot(selected,Math.max(.25,charge));shooting=false;charge=0}}
 window.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','KeyJ','Space','KeyK','KeyI','KeyL','ShiftLeft','ShiftRight','Escape'].includes(e.code)){if(e.target.tagName==='SELECT'||(mode!=='play'&&e.target.tagName==='BUTTON'&&e.code==='Space'))return;e.preventDefault();keyDown(e.code)}});window.addEventListener('keyup',e=>keyUp(e.code));window.addEventListener('blur',()=>{keys.clear();passHold=null;joy={x:0,y:0};shooting=false;charge=0});document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')togglePause()});
 // Shared skate physics: momentum, edge grip, braking and low-friction glide.
-function skate(p,ax,ay,speed,dt,controlled){
+function turnSkater(p,x,y,limit){
+ const angle=Math.atan2(p.fy,p.fx),desired=Math.atan2(y,x);
+ const delta=Math.atan2(Math.sin(desired-angle),Math.cos(desired-angle));
+ const turn=angle+clamp(delta,-limit,limit);
+ p.fx=Math.cos(turn);p.fy=Math.sin(turn);
+}
+function skate(p,ax,ay,speed,dt,controlled,lookAt){
  const amount=Math.min(1,len(ax,ay)),v=len(p.vx,p.vy);
  if(p.check>.12){ // Preserve the impulse of an active body check.
   const drag=Math.exp(-.9*dt);p.vx*=drag;p.vy*=drag;p.edge=0;return;
  }
  if(amount<.045){
   const drag=Math.exp(-(controlled?1.18:3.1)*dt);p.vx*=drag;p.vy*=drag;
+  if(lookAt)turnSkater(p,lookAt.x-p.x,lookAt.y-p.y,8*dt);
   if(len(p.vx,p.vy)<2){p.vx=0;p.vy=0}p.edge=0;return;
  }
  const [nx,ny]=norm(ax,ay),along=p.vx*nx+p.vy*ny,side=-p.vx*ny+p.vy*nx;
@@ -143,27 +167,53 @@ function skate(p,ax,ay,speed,dt,controlled){
  p.vx=nx*next-ny*lateral;p.vy=ny*next+nx*lateral;
  p.edge=clamp((Math.abs(side)+(opposing?Math.abs(along):0))/145,0,1);
  // Body rotates toward the requested direction at a finite rate.
- const angle=Math.atan2(p.fy,p.fx),desired=Math.atan2(ny,nx),delta=Math.atan2(Math.sin(desired-angle),Math.cos(desired-angle));
- const turn=angle+clamp(delta,-(opposing?10:8)*dt,(opposing?10:8)*dt);
- p.fx=Math.cos(turn);p.fy=Math.sin(turn);
+ if(lookAt&&amount<.30)turnSkater(p,lookAt.x-p.x,lookAt.y-p.y,8*dt);
+ else turnSkater(p,nx,ny,(opposing?10:8)*dt);
  // Cap normal skating without abruptly erasing carried sprint momentum.
  const cap=Math.max(speed*1.12,v*Math.exp(-2.2*dt)),actual=len(p.vx,p.vy);
  if(actual>cap&&actual>0){p.vx*=cap/actual;p.vy*=cap/actual}
 }
-// Defensive assignments are calculated once per physics step, not separately by every skater.
+function puckCarrierOrReceiver(){
+ return puck.owner||(puck.kind==='pass'&&puck.target?.stun<=0?puck.target:null);
+}
+
+// One skater pressures the puck while the others take separate passing threats.
 let defensePlan=null;
-function planDefense(){
- const carrier=puck.owner;if(!carrier)return null;
+function planDefense(carrier,previous){
+ if(!carrier)return null;
  const t=1-carrier.t,d=dir(t),gx=t===0?GL:GR;
- const available=players.filter(p=>p.t===t&&(aiBoth||p!==selected)&&p.stun<=0);
- const cost=p=>dist(p,carrier)+Math.max(0,(p.x-carrier.x)*d)*.32;
- const primary=available.slice().sort((a,b)=>cost(a)-cost(b))[0];
- const others=available.filter(p=>p!==primary);
- const support=others.slice().sort((a,b)=>(cost(a)+(a.i>=3?0:65))-(cost(b)+(b.i>=3?0:65)))[0];
+ const controlled=aiBoth?null:selected;
+ const human=controlled?.t===t&&controlled.stun<=0?controlled:null;
+ const available=players.filter(p=>p.t===t&&p!==controlled&&p.stun<=0);
+ const old=previous?.t===t?previous:null;
+ const pressureCost=p=>dist(p,carrier)+Math.max(0,(p.x-carrier.x)*d)*.32-(old?.primary===p?30:0);
+ const humanGap=human?dist(human,carrier):Infinity;
+ const [hx,hy]=human?norm(carrier.x-human.x,carrier.y-human.y):[0,0];
+ const humanOnPuck=human&&(humanGap<78||humanGap<140&&human.vx*hx+human.vy*hy>75);
+ const primary=humanOnPuck?human:available.sort((a,b)=>pressureCost(a)-pressureCost(b))[0];
+ const defenders=available.filter(p=>p!==primary);
  const marks=new Map();
- const attackers=players.filter(p=>p.t===carrier.t&&p!==carrier&&p.stun<=0).sort((a,b)=>(Math.abs(a.x-gx)+Math.abs(a.y-CY)*.6)-(Math.abs(b.x-gx)+Math.abs(b.y-CY)*.6));
- for(const a of attackers){const candidates=others.filter(p=>p!==support&&!marks.has(p));if(!candidates.length)break;const marker=candidates.sort((p,q)=>dist(p,a)-dist(q,a))[0];marks.set(marker,a)}
- return {carrier,t,gx,primary,support,marks};
+ const risk=p=>Math.abs(p.x-gx)*.52+Math.abs(p.y-CY)*.62+dist(p,carrier)*.34;
+ const attackers=players.filter(p=>p.t===carrier.t&&p!==carrier&&p.stun<=0).sort((a,b)=>risk(a)-risk(b));
+ const humanMark=human&&!humanOnPuck?attackers.find(p=>dist(human,p)<58&&(human.x-p.x)*d<10):null;
+ for(const mark of attackers){
+  if(mark===humanMark)continue;
+  if(!defenders.length)break;
+  const spot=coverageSpot(mark,carrier,gx,t);
+  const cost=p=>dist(p,spot)+(p.i<3&&Math.abs(mark.x-gx)<230?40:0)-(old?.marks.get(p)===mark?46:0);
+  defenders.sort((a,b)=>cost(a)-cost(b));
+  marks.set(defenders.shift(),mark);
+ }
+ return {carrier,t,gx,controlled,primary,marks};
+}
+function coverageSpot(mark,carrier,gx,t){
+ const [mx,my]=norm(gx-mark.x,CY-mark.y);
+ const [px,py]=norm(carrier.x-mark.x,carrier.y-mark.y);
+ const gap=[80,61,48][aiSkill(t)];
+ return {
+  x:mark.x+mark.vx*.18+gap*(.78*mx+.22*px),
+  y:mark.y+mark.vy*.18+gap*(.78*my+.22*py)
+ };
 }
 // Team attack planner. Assign distinct jobs, then search nearby open passing lanes.
 let offensePlan=null,offenseAge=0;
@@ -172,47 +222,48 @@ function laneClear(a,b,enemies){
  for(const e of enemies){const ex=e.x+e.vx*.12,ey=e.y+e.vy*.12,k=clamp(((ex-a.x)*dx+(ey-a.y)*dy)/d2,.07,.96);gap=Math.min(gap,len(ex-a.x-dx*k,ey-a.y-dy*k))}
  return gap;
 }
-function planOffense(previous){
- const carrier=puck.owner;if(!carrier)return null;
+function planOffense(carrier,previous){
+ if(!carrier)return null;
  const t=carrier.t,d=dir(t),gx=t===0?GR:GL,own=t===0?GL:GR;
  const enemies=players.filter(p=>p.t!==t&&p.stun<=0),mates=players.filter(p=>p.t===t&&p!==carrier&&p.stun<=0);
- const deep=(gx-carrier.x)*d<260,behind=(gx-carrier.x)*d<0;
+ const deep=(gx-carrier.x)*d<260,breakout=(carrier.x-own)*d<230;
+ const net=(carrier.x-CX)*d<0?own:gx;
  const side=carrier.y<CY?-1:1,advance=clamp(carrier.vx*d*.28,0,55);
  const xAt=(offset,min=55,max=70)=>own+d*clamp((carrier.x-own)*d+offset,min,Math.abs(gx-own)-max);
  const atGoal=offset=>gx-d*offset;
+ const outlet={role:'close support',x:deep?atGoal(clamp((gx-carrier.x)*d+94,80,255)):xAt(breakout?110:-82),y:clamp(carrier.y-side*150,T+45,B-45)};
  const slots=deep?[
+  outlet,
   {role:'far post',x:atGoal(68),y:CY-side*48,front:true},
   {role:'high slot',x:atGoal(170),y:CY+side*65,front:true},
-  {role:'weak-side outlet',x:atGoal(190),y:CY-side*195,front:false},
   {role:'point',x:atGoal(310),y:CY+side*145,front:false}
  ]:[
+  outlet,
   {role:'wide rush',x:xAt(155+advance+(t===0&&tactic==='rush'?50:0)),y:CY-side*195,front:true},
   {role:'middle drive',x:xAt(120+advance),y:CY+side*55,front:true},
-  {role:'close support',x:xAt(-85),y:clamp(carrier.y-side*145,T+45,B-45),front:false},
   {role:'safety',x:xAt(-215-(t===0&&tactic==='safe'?85:0)),y:CY+side*135,front:false}
  ];
- if(behind){slots[0].x=atGoal(55);slots[1].x=atGoal(120)}
  const targets=new Map(),used=[];
  for(const slot of slots){
   if(!mates.length)break;
-  // Defender preference for safety/outlet and forwards for net drives, with continuity.
-  const rank=p=>dist(p,slot)+(slot.front?(p.i>=3?125:0):(p.i<3?85:0))+(previous?.carrier===carrier&&previous.targets.get(p)?.role===slot.role?-48:0);
+  // Prefer the nearest short outlet, forwards for drives, and defensemen at the point.
+  const rank=p=>dist(p,slot)+(slot.front&&p.i>=3?115:slot.front===false&&p.i<3?95:0)-(previous?.carrier===carrier&&previous.targets.get(p)?.role===slot.role?55:0);
   mates.sort((a,b)=>rank(a)-rank(b));const p=mates.shift();let best=null;
-  for(const dx of [0,-42,42,-82,82])for(const dy of [0,-45,45,-85,85]){
-   const target={x:clamp(slot.x+d*dx,L+32,R-32),y:clamp(slot.y+dy,T+32,B-32)};
-   if((target.x-gx)*d> -30)continue;
-   if(dist(target,carrier)<90||used.some(q=>dist(q,target)<108))continue;
+  const close=slot===outlet,old=previous?.carrier===carrier?previous.targets.get(p):null;
+  for(const dx of [0,-45,45,-92,92])for(const dy of [0,-52,52,-104,104,-156,156]){
+   const target={x:own+d*clamp((slot.x-own)*d+dx,-10,Math.abs(gx-own)-34),y:clamp(slot.y+dy,T+36,B-36)};
+   const range=dist(target,carrier);
+   if(range<82||(Math.abs(target.x-own)<22&&Math.abs(target.y-CY)<84))continue;
    const space=enemies.reduce((m,e)=>Math.min(m,len(e.x+e.vx*.18-target.x,e.y+e.vy*.18-target.y)),110);
-   const lane=laneClear(carrier,target,enemies);
-   const old=previous?.carrier===carrier?previous.targets.get(p):null;
-   const score=space*1.35+lane*.95-dist(target,slot)*.62-dist(target,p)*.13-(old?dist(target,old)*.27:0);
+   const lane=laneClear(carrier,target,enemies),spacing=used.reduce((m,q)=>Math.min(m,dist(q,target)),112);
+   const goalLine=(net-carrier.x)/(target.x-carrier.x||1);
+   const throughNet=goalLine>0&&goalLine<1&&Math.abs(carrier.y+(target.y-carrier.y)*goalLine-CY)<70;
+   const score=space*1.2+Math.min(lane,72)*(close?2.3:1.6)-Math.max(0,35-lane)*1.4
+    -dist(target,slot)*.53-dist(target,p)*.18-(old?dist(target,old)*.29:0)
+    -(112-spacing)*2.8-(close?Math.abs(range-166)*.65:0)-(throughNet?140:0);
    if(!best||score>best.score)best={...target,role:slot.role,score};
   }
-  if(!best){
-   // A constrained end-board breakout may have no ideal candidate; preserve spacing.
-   best={x:clamp(slot.x,L+32,R-32),y:clamp(slot.y,T+32,B-32),role:slot.role,score:-999};
-  }
-  targets.set(p,best);used.push(best);
+  if(best){targets.set(p,best);used.push(best)}
  }
  return {carrier,targets};
 }
@@ -272,46 +323,50 @@ function planCarrier(p){
  else if(depth>15&&depth<230&&Math.abs(p.y-CY)<175&&pressure<85)action='shoot';
  return {p,target,action,receiver,pressure};
 }
-function movement(p,dt){let ax=0,ay=0,speed=188,owning=puck.owner===p;let d=dir(p.t);p.cool=Math.max(0,p.cool-dt);p.checkCD=Math.max(0,p.checkCD-dt);p.protect=Math.max(0,p.protect-dt);p.deke=Math.max(0,p.deke-dt);p.dekeCD=Math.max(0,p.dekeCD-dt);p.poke=Math.max(0,p.poke-dt);p.pokeCD=Math.max(0,p.pokeCD-dt);p.guard=false;p.stun=Math.max(0,p.stun-dt);p.fall=Math.max(0,(p.fall||0)-dt);p.check=Math.max(0,p.check-dt);if(!p.check)p.hit=false;if(p.stun>0){p.vx*=Math.exp(-1.65*dt);p.vy*=Math.exp(-1.65*dt);p.edge=0}else if(p===selected&&p.t===0&&!aiBoth){[ax,ay]=input();if(puck.kind==='pass'&&puck.target===p){const spot=receiveAim(p),[nx,ny]=norm(spot.x-p.x,spot.y-p.y),strength=clamp(dist(p,spot)/40,0,1),active=len(ax,ay)>.1;const assist=puck.assisted?(active?.58:1):active?0:.65;ax=ax*(1-assist)+nx*strength*assist;ay=ay*(1-assist)+ny*strength*assist;}let sprint=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&p.energy>.02;if(sprint&&len(ax,ay)>.1){speed=265;p.energy=Math.max(0,p.energy-dt*.34/attr(p,'energy'))}else p.energy=Math.min(1,p.energy+dt*.22*attr(p,'energy'));if(owning&&shooting)speed*=.72;if(owning&&keys.has('KeyI')&&p.energy>.06&&!shooting&&p.deke<=0){p.guard=true;speed*=.72;p.energy=Math.max(0,p.energy-dt*.38);}if(p.check>.25)speed*=1.2;}else{let targetX=p.x,targetY=p.y;let team=players.filter(q=>q.t===p.t),chaseSpot=airborneTarget()||puck,chaser=team.slice().sort((a,b)=>dist(a,chaseSpot)-dist(b,chaseSpot))[0];if(!aiBoth&&chaser===selected&&p.t===0&&dist(selected,chaseSpot)>80&&len(...input())<.15)chaser=team.filter(q=>q!==selected).sort((a,b)=>dist(a,chaseSpot)-dist(b,chaseSpot))[0];let carrier=puck.owner,attack=carrier?.t===p.t;let threat=carrier&&carrier.t!==p.t;let def=p.i>=3;speed=gameMode==='spectator'||p.t===1?[157,181,204][aiSkill(p.t)]:174;
+function movement(p,dt){let ax=0,ay=0,speed=188,owning=puck.owner===p,lookAt=null;let d=dir(p.t);p.cool=Math.max(0,p.cool-dt);p.checkCD=Math.max(0,p.checkCD-dt);p.protect=Math.max(0,p.protect-dt);p.deke=Math.max(0,p.deke-dt);p.dekeCD=Math.max(0,p.dekeCD-dt);p.poke=Math.max(0,p.poke-dt);p.pokeCD=Math.max(0,p.pokeCD-dt);p.guard=false;p.stun=Math.max(0,p.stun-dt);p.fall=Math.max(0,(p.fall||0)-dt);p.check=Math.max(0,p.check-dt);if(!p.check)p.hit=false;if(p.stun>0){p.vx*=Math.exp(-1.65*dt);p.vy*=Math.exp(-1.65*dt);p.edge=0}else if(p===selected&&p.t===0&&!aiBoth){[ax,ay]=input();if(puck.kind==='pass'&&puck.target===p){const spot=receiveAim(p),[nx,ny]=norm(spot.x-p.x,spot.y-p.y),strength=clamp(dist(p,spot)/40,0,1),active=len(ax,ay)>.1;const assist=puck.assisted?(active?.58:1):active?0:.65;ax=ax*(1-assist)+nx*strength*assist;ay=ay*(1-assist)+ny*strength*assist;}let sprint=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&p.energy>.02;if(sprint&&len(ax,ay)>.1){speed=265;p.energy=Math.max(0,p.energy-dt*.34/attr(p,'energy'))}else p.energy=Math.min(1,p.energy+dt*.22*attr(p,'energy'));if(owning&&shooting)speed*=.72;if(owning&&keys.has('KeyI')&&p.energy>.06&&!shooting&&p.deke<=0){p.guard=true;speed*=.72;p.energy=Math.max(0,p.energy-dt*.38);}if(p.check>.25)speed*=1.2;}else{let targetX=p.x,targetY=p.y;let team=players.filter(q=>q.t===p.t),chaseSpot=airborneTarget()||puck,chaser=team.slice().sort((a,b)=>dist(a,chaseSpot)-dist(b,chaseSpot))[0];if(!aiBoth&&chaser===selected&&p.t===0&&dist(selected,chaseSpot)>80&&len(...input())<.15)chaser=team.filter(q=>q!==selected).sort((a,b)=>dist(a,chaseSpot)-dist(b,chaseSpot))[0];let carrier=puckCarrierOrReceiver(),attack=carrier?.t===p.t;let threat=carrier&&carrier.t!==p.t;let def=p.i>=3;speed=gameMode==='spectator'||p.t===1?[157,181,204][aiSkill(p.t)]:174;
 if(owning){if(carrierPlan?.p!==p||carrierAge<=0){carrierPlan=planCarrier(p);carrierAge=.16}const plan=carrierPlan;targetX=plan.target.x;targetY=plan.target.y;speed*=1.15;let enemy=nearestThreat(p);if(enemy&&plan.pressure<75&&!p.deke&&p.energy>.19&&p.dekeCD<=0&&plan.action==='carry')deke(p,0,0,enemy);else if(enemy&&plan.pressure<42&&p.deke<=0&&p.energy>.25&&plan.action==='carry'){p.guard=true;speed*=.87;p.energy=Math.max(0,p.energy-dt*.16)}if(p.cool===0&&p.deke<.13){if(plan.action==='shoot')shoot(p,clock-(p.receivedAt??-99)<.35?.91:rand(.45,.85),clock-(p.receivedAt??-99)<.35);else if(plan.action==='pass')pass(p,null,plan.receiver)}}
 else if(puck.kind==='pass'&&puck.target===p){const spot=airborneTarget()||{x:puck.x+puck.vx*.11,y:puck.y+puck.vy*.11};targetX=spot.x;targetY=spot.y}
-else if(threat&&defensePlan?.t===p.t){
- const plan=defensePlan, gap=dist(p,carrier), ownGoal=plan.gx;
+else if(threat&&defensePlan?.carrier===carrier){
+ const plan=defensePlan,gap=dist(p,carrier),ownGoal=plan.gx,hasPuck=puck.owner===carrier;
+ lookAt=hasPuck?carrier:puck;
  const pressure=p===plan.primary;
  const [gx,gy]=norm(ownGoal-carrier.x,CY-carrier.y);
  if(pressure){
   const lead=clamp(gap/Math.max(speed,1)*.36,.08,.42);
-  const pressureGap=[72,58,44][aiSkill(p.t)];const closing=p.checkCD<=0&&carrier.protect<=0&&gap<pressureGap+22&&p.energy>.35;const stand=closing?28:pressureGap;targetX=carrier.x+carrier.vx*lead+gx*stand;targetY=carrier.y+carrier.vy*lead+gy*stand;
+  const pressureGap=[72,58,44][aiSkill(p.t)];const closing=hasPuck&&p.checkCD<=0&&carrier.protect<=0&&gap<pressureGap+22&&p.energy>.35;const stand=closing?28:pressureGap;targetX=carrier.x+carrier.vx*lead+gx*stand;targetY=carrier.y+carrier.vy*lead+gy*stand;
   speed*=1+([.03,.09,.17][aiSkill(p.t)])*p.energy;
   p.energy=Math.max(.15,p.energy-dt*.22);
-  if(gap<53&&p.pokeCD===0&&p.check===0&&carrier.protect<.12&&Math.random()<dt*([.55,.95,1.65][aiSkill(p.t)]))pokeCheck(p,carrier);else if(gap<43&&p.checkCD===0&&p.check===0&&carrier.protect<.12&&p.energy>.22&&Math.random()<dt*([.8,1.4,2.5][aiSkill(p.t)]))check(p,true,carrier);
- }else if(p===plan.support){
-  // Close the gap from the goal side without stacking on the first defender.
-  const deep=Math.abs(carrier.x-ownGoal)<rx(330);
-  const offset=(deep?100:132)*(p.t===0?(tactic==='rush'?.88:tactic==='safe'?1.15:1):1);
-  const side=(plan.primary?.y??CY)<=carrier.y?1:-1;
-  targetX=carrier.x+gx*offset-gy*side*60+carrier.vx*.12;
-  targetY=carrier.y+gy*offset+gx*side*60+carrier.vy*.12;
-  speed*=1.06;
-  if(deep&&gap<35&&p.checkCD===0&&p.check===0&&carrier.protect<=0&&dist(plan.primary||p,carrier)>95&&Math.random()<dt*.85)check(p,true,carrier);
+  if(hasPuck&&gap<53&&p.pokeCD===0&&p.check===0&&carrier.protect<.12&&Math.random()<dt*([.55,.95,1.65][aiSkill(p.t)]))pokeCheck(p,carrier);else if(hasPuck&&gap<43&&p.checkCD===0&&p.check===0&&carrier.protect<.12&&p.energy>.22&&Math.random()<dt*([.8,1.4,2.5][aiSkill(p.t)]))check(p,true,carrier);
  }else{
   const mark=plan.marks.get(p);
-  if(mark){
-   const [mx,my]=norm(ownGoal-mark.x,CY-mark.y);
-   targetX=mark.x+mx*68+mark.vx*.13;targetY=mark.y+my*68+mark.vy*.13;
-   // Prioritize the slot if the assigned attacker is far from the net.
-   if(p.i>=3&&Math.abs(mark.x-ownGoal)>rx(370)){targetX=targetX*.55+(ownGoal+d*rx(155))*.45;targetY=targetY*.7+CY*.3}
+  if(mark&&mark.stun<=0){
+   const spot=coverageSpot(mark,carrier,ownGoal,p.t);
+   targetX=spot.x;targetY=spot.y;
    speed*=1.08;
-  }else{targetX=ownGoal+d*rx(150);targetY=CY+(p.i%2?65:-65)}
+  }else{
+   // Extra skaters protect the middle and stay on the goal side of the puck.
+   targetX=ownGoal+d*clamp((carrier.x-ownGoal)*d-145,80,395);
+   targetY=CY+(p.i%2?65:-65)+clamp((carrier.y-CY)*.25,-45,45);
+  }
  }
  targetX=clamp(targetX,L+16,R-16);targetY=clamp(targetY,T+16,B-16);
 }
 else if(!carrier&&reboundPlan?.targets.has(p)){const r=reboundPlan.targets.get(p);targetX=r.x;targetY=r.y;if(r.role==='rebound')speed*=1.12;else if(r.role==='far post')speed*=1.06;}
 else if(!attack&&chaser===p){const spot=airborneTarget()||{x:puck.x+puck.vx*.10,y:puck.y+puck.vy*.10};targetX=spot.x;targetY=spot.y;speed*=1.12}
-else if(attack){const plan=offensePlan?.carrier===carrier?offensePlan.targets.get(p):null;if(plan){targetX=plan.x;targetY=plan.y;speed*=plan.role==='wide rush'||plan.role==='middle drive'?1.12:1.03}else{targetX=clamp(carrier.x-d*(def?150:65),L+32,R-32);targetY=clamp(carrier.y+(p.i%2?115:-115),T+32,B-32)}}
+else if(attack){
+ lookAt=carrier;
+ const plan=offensePlan?.carrier===carrier?offensePlan.targets.get(p):null;
+ if(plan){
+  targetX=plan.x;targetY=plan.y;
+  speed*=plan.role==='safety'||plan.role==='point'?1.03:1.15;
+ }else{
+  targetX=clamp(carrier.x-d*(def?150:65),L+32,R-32);
+  targetY=clamp(carrier.y+(p.i%2?115:-115),T+32,B-32);
+ }
+}
 else{let base=p.t===0?GL:GR;targetX=clamp(base+d*rx(def?140:290)+ (puck.x-CX)*.22,rinkX(150),rinkX(850));targetY=CY+ry(p.i===1?-120:p.i===2?120:p.i===3?-68:p.i===4?68:0);if(threat&&p.i===0){targetX=clamp(carrier.x-d*100,rinkX(140),rinkX(860));targetY=carrier.y*.65+CY*.35}}
 const route=netRoute(p,targetX,targetY);targetX=route.x;targetY=route.y;let dx=targetX-p.x,dy=targetY-p.y;[ax,ay]=norm(dx,dy);let slow=clamp(len(dx,dy)/32,0,1);ax*=slow;ay*=slow;for(let q of team){if(q===p)continue;let dd=dist(p,q);if(dd<58&&dd>0){const push=.55*(1-dd/58);ax+=(p.x-q.x)/dd*push;ay+=(p.y-q.y)/dd*push}}let n=len(ax,ay);if(n>1){ax/=n;ay/=n}}
-if((aiBoth||p!==selected)&&p!==defensePlan?.primary&&!p.guard)p.energy=Math.min(1,p.energy+dt*.18);if(!p.stun){if(p.deke>.15){p.vx*=Math.exp(-1.2*dt);p.vy*=Math.exp(-1.2*dt)}else skate(p,ax,ay,speed*attr(p,'speed'),dt,p===selected&&p.t===0&&!aiBoth)}let stickTarget=0;if(puck.owner===p){if(p.deke>0)stickTarget=p.dekeSide*25*Math.sin(Math.PI*p.deke/.34);else if(p.guard){const e=nearestThreat(p);if(e)stickTarget=((-p.fy*(e.x-p.x)+p.fx*(e.y-p.y))>0?-1:1)*21}else stickTarget=Math.sin(clock*10+p.i)*4}p.stickSide+=(stickTarget-p.stickSide)*(1-Math.exp(-20*dt));p.x+=p.vx*dt;p.y+=p.vy*dt;bound(p,13);outsideNet(p,13);let v=len(p.vx,p.vy);if(v>65&&p.edge>.28&&Math.random()<dt*(12+35*p.edge)){burst(p.x-p.fx*10,p.y-p.fy*10,2,'#ffffff',35+45*p.edge)}else if(v>140&&len(ax,ay)>.2&&Math.random()<dt*9)burst(p.x-p.fx*9,p.y-p.fy*9,1,'#ffffff',24)}
+if((aiBoth||p!==selected)&&p!==defensePlan?.primary&&!p.guard)p.energy=Math.min(1,p.energy+dt*.18);if(!p.stun){if(p.deke>.15){p.vx*=Math.exp(-1.2*dt);p.vy*=Math.exp(-1.2*dt)}else skate(p,ax,ay,speed*attr(p,'speed'),dt,p===selected&&p.t===0&&!aiBoth,lookAt)}let stickTarget=0;if(puck.owner===p){if(p.deke>0)stickTarget=p.dekeSide*25*Math.sin(Math.PI*p.deke/.34);else if(p.guard){const e=nearestThreat(p);if(e)stickTarget=((-p.fy*(e.x-p.x)+p.fx*(e.y-p.y))>0?-1:1)*21}else stickTarget=Math.sin(clock*10+p.i)*4}p.stickSide+=(stickTarget-p.stickSide)*(1-Math.exp(-20*dt));p.x+=p.vx*dt;p.y+=p.vy*dt;bound(p,13);outsideNet(p,13);let v=len(p.vx,p.vy);if(v>65&&p.edge>.28&&Math.random()<dt*(12+35*p.edge)){burst(p.x-p.fx*10,p.y-p.fy*10,2,'#ffffff',35+45*p.edge)}else if(v>140&&len(ax,ay)>.2&&Math.random()<dt*9)burst(p.x-p.fx*9,p.y-p.fy*9,1,'#ffffff',24)}
 // The footprint follows the drawn curved goal frame. Skaters see a solid obstacle;
 // free pucks see only the posts and mesh, never an invisible wall across the mouth.
 const NET_DEPTH=30, NET_POST=3, NET_MESH=1.5, NET_HEIGHT=44, PUCK_G=280, STICK_HEIGHT=8, BODY_HEIGHT=42;
@@ -423,7 +478,20 @@ function goalieRebound(g){
 let replayFrames=[],replayAge=0,goalFx=null;
 function captureReplay(dt){replayAge-=dt;if(replayAge>0)return;replayAge=.05;replayFrames.push({clock,players:players.map(p=>({...p})),goalies:goalies.map(g=>({...g})),puck:{...puck,owner:puck.owner?{t:puck.owner.t,i:puck.owner.i}:null},selected:selected?{t:selected.t,i:selected.i}:null});if(replayFrames.length>44)replayFrames.shift()}
 function goal(t){score[t]++;stats();captureReplay(1);goalFx={t,until:clock+2.3,x:puck.x,y:puck.y,replay:replayFrames.slice()};burst(puck.x,puck.y,48,t===0?'#42c6ff':'#ff7860',260);screenShake=9;beep(380,.6,'sawtooth',.08);beep(190,.45,'triangle',.05);announce('GOAL! • '+teamName(t).toUpperCase(),2.3);delay=2.3;afterDelay=period>3?'finish':'faceoff';puck.vx=puck.vy=0;shooting=false;charge=0}
-function update(dt){clock+=dt;particles=particles.filter(p=>p.life>0);for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}screenShake=Math.max(0,screenShake-dt*25);if(mode!=='play')return;if(msgT>0){msgT-=dt;if(msgT<=0)$('status').textContent=''}if(delay>0){delay-=dt;if(delay<=0){if(afterDelay==='finish'){finish();return}if(afterDelay==='faceoff'){resetFaceoff();return}if(faceoff){faceoff.live=true;announce(aiBoth?'PUCK DROP!':'DROP! • PRESS J',.55)}}return}if(faceoff){faceoff.live=true;faceoff.elapsed+=dt;if(faceoff.elapsed>=faceoff.aiTime){winFaceoff(aiBoth?(Math.random()<.5?0:1):1)}return}if(period<=3){remaining=Math.max(0,remaining-dt);if(remaining<=0){nextPeriod();return}}carrierAge-=dt;if(passHold&&puck.owner===passHold.p){const aim=input();if(len(...aim)>.15){passHold.aim=aim;passHold.target=passTarget(passHold.p,aim)}}if(shooting){if(puck.owner!==selected){shooting=false;charge=0}else charge=clamp(charge+dt*1.45,0,1)}defenseAge-=dt;if(defenseAge<=0||(defensePlan?.carrier??null)!==puck.owner){defensePlan=planDefense();defenseAge=.16}offenseAge-=dt;if(offenseAge<=0||(offensePlan?.carrier??null)!==puck.owner){offensePlan=planOffense(offensePlan);offenseAge=.25}reboundAge-=dt;if(reboundAge<=0||puck.owner||reboundPlan?.t!==(puck.attackTeam??undefined)){reboundPlan=planRebound();reboundAge=.12}for(let p of players)movement(p,dt);for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){let a=players[i],b=players[j],dx=b.x-a.x,dy=b.y-a.y,d=len(dx,dy);if(d<31&&d>.01){if(a.t!==b.t){if(a.check>.12)hit(a,b);if(b.check>.12)hit(b,a)}let shift=(31-d)*.5;a.x-=dx/d*shift;a.y-=dy/d*shift;b.x+=dx/d*shift;b.y+=dy/d*shift;bound(a,13);bound(b,13);outsideNet(a,13);outsideNet(b,13)}}
+function updateSkaterPlans(dt){
+ const carrier=puckCarrierOrReceiver(),controlled=aiBoth?null:selected;
+ defenseAge-=dt;
+ if(defenseAge<=0||(defensePlan?.carrier??null)!==carrier||(carrier&&defensePlan?.controlled!==controlled)){
+  defensePlan=planDefense(carrier,defensePlan);
+  defenseAge=.14;
+ }
+ offenseAge-=dt;
+ if(offenseAge<=0||(offensePlan?.carrier??null)!==carrier){
+  offensePlan=planOffense(carrier,offensePlan);
+  offenseAge=.18;
+ }
+}
+function update(dt){clock+=dt;particles=particles.filter(p=>p.life>0);for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}screenShake=Math.max(0,screenShake-dt*25);if(mode!=='play')return;if(msgT>0){msgT-=dt;if(msgT<=0)$('status').textContent=''}if(delay>0){delay-=dt;if(delay<=0){if(afterDelay==='finish'){finish();return}if(afterDelay==='faceoff'){resetFaceoff();return}if(faceoff){faceoff.live=true;announce(aiBoth?'PUCK DROP!':'DROP! • PRESS J',.55)}}return}if(faceoff){faceoff.live=true;faceoff.elapsed+=dt;if(faceoff.elapsed>=faceoff.aiTime){winFaceoff(aiBoth?(Math.random()<.5?0:1):1)}return}if(period<=3){remaining=Math.max(0,remaining-dt);if(remaining<=0){nextPeriod();return}}carrierAge-=dt;if(passHold&&puck.owner===passHold.p){const aim=input();if(len(...aim)>.15){passHold.aim=aim;passHold.target=passTarget(passHold.p,aim)}}if(shooting){if(puck.owner!==selected){shooting=false;charge=0}else charge=clamp(charge+dt*1.45,0,1)}updateSkaterPlans(dt);reboundAge-=dt;if(reboundAge<=0||puck.owner||reboundPlan?.t!==(puck.attackTeam??undefined)){reboundPlan=planRebound();reboundAge=.12}for(let p of players)movement(p,dt);for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){let a=players[i],b=players[j],dx=b.x-a.x,dy=b.y-a.y,d=len(dx,dy);if(d<31&&d>.01){if(a.t!==b.t){if(a.check>.12)hit(a,b);if(b.check>.12)hit(b,a)}let shift=(31-d)*.5;a.x-=dx/d*shift;a.y-=dy/d*shift;b.x+=dx/d*shift;b.y+=dy/d*shift;bound(a,13);bound(b,13);outsideNet(a,13);outsideNet(b,13)}}
 for(let g of goalies){const d=dir(g.t),gx=g.t===0?GL:GR,skill=aiSkill(g.t);g.react-=dt;g.desperation=Math.max(0,g.desperation-dt);const ownSide=(puck.x-CX)*d<0;const shot=puck.kind==='shot'&&puck.vx*d<0;const distance=Math.abs(puck.x-gx);if(g.react<=0){let target=CY+(puck.y-CY)*(ownSide?.72:.22);if(shot&&distance<260&&!goalieScreened(g)){const time=clamp((g.x-puck.x)/(puck.vx||1),0,.32);target=target*.4+(puck.y+puck.vy*time)*.6}g.aim=clamp(target,G1+12,G2-12);g.react=[.16,.12,.085][skill]*(goalieScreened(g)?1.75:1)}let depth=shot?18:clamp(34-distance*.055,15,31);g.x=gx+d*depth;let speed=[105,145,180][skill];if(shot&&distance<125&&Math.abs(g.aim-g.y)>22&&g.desperation<=0){g.desperation=.8;g.flash=Math.max(g.flash,.12)}if(g.desperation>.55)speed*=1.3;let old=g.y;g.y+=clamp(g.aim-g.y,-dt*speed,dt*speed);g.vy=(g.y-old)/dt;g.flash=Math.max(0,g.flash-dt)}
 if(puck.owner){let p=puck.owner;const spot=puckPosition(p);puck.x=spot.x;puck.y=spot.y;puck.vx=p.vx;puck.vy=p.vy;for(let e of players){if(p.protect<=0&&p.deke<=0&&!p.guard&&e.t!==p.t&&e.stun<=0&&dist(e,puck)<12&&e.cool<=0&&len(e.vx-p.vx,e.vy-p.vy)>105&&Math.random()<dt*2.8){release(p,e.fx*115,e.fy*115,'loose');e.cool=.8;puck.lock=.20;break}}}else{puck.lock=Math.max(0,puck.lock-dt);let oldX=puck.x,oldY=puck.y,oldZ=puck.z||0;stepHeight(dt);puck.x+=puck.vx*dt;puck.y+=puck.vy*dt;let fr=Math.pow(puck.z>0?.96:puck.kind==='shot'?.65:puck.kind==='pass'?.88:.26,dt);if(puck.kind==='pass'&&(!puck.saucer||puck.z<=0&&puck.vz===0||puck.assisted&&puck.vz<0&&landingTime()<.38)&&puck.target&&puck.target.stun<=0&&len(puck.vx,puck.vy)>100){const q=puck.target,lead=puck.assisted?clamp(dist(q,puck)/Math.max(1,len(puck.vx,puck.vy)),.025,.25):.12,[nx,ny]=norm(q.x+q.vx*lead-puck.x,q.y+q.vy*lead-puck.y),v=len(puck.vx,puck.vy);if(nx*puck.vx+ny*puck.vy>v*(puck.assisted?.20:0)){const a=1-Math.exp(-(puck.assisted?(puck.saucer?3.0:5.0):1.85)*dt);puck.vx+=(nx*v-puck.vx)*a;puck.vy+=(ny*v-puck.vy)*a}}puck.vx*=fr;puck.vy*=fr;if(!blockShot(oldX,oldY,oldZ)){tipShot(oldX,oldY);stickIntercept(oldX,oldY);puckNetStep(oldX,oldY,oldZ)}for(let g of goalies){if(goalieContact(g)){goalieRebound(g);break}}
 if((oldX>GL-4&&puck.x<=GL-4&&puck.vx<0)||(oldX<GR+4&&puck.x>=GR+4&&puck.vx>0)){let left=puck.x<=GL-4,gx=left?GL-4:GR+4;let yy=oldY+(puck.y-oldY)*(gx-oldX)/(puck.x-oldX||1);const k=clamp((gx-oldX)/(puck.x-oldX||1),0,1),z=oldZ+((puck.z||0)-oldZ)*k;if(yy>G1+7&&yy<G2-7&&z<NET_HEIGHT-4){goal(left?1:0);return}}
