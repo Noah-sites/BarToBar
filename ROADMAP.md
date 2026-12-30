@@ -1,6 +1,6 @@
 # BarToBar development roadmap
 
-Current release: **v0.5.4** — AI-versus-AI spectator mode.
+Current release **v0.5.12**, with dump-and-chase forechecking.
 
 Design principles: fast, fun arcade hockey inspired by the genre; keep assisted shot aiming, two-handed controls (WASD, left Shift, J pass/switch, Space shoot, K deke/poke, I hold to shield, L check), touch controls, momentum-based skating, and comparable core physics for both teams. Test every release and increment the visible version and commit message.
 
@@ -47,11 +47,45 @@ Design principles: fast, fun arcade hockey inspired by the genre; keep assisted 
 | v0.4 | Complete: elevated shots, tips and screens; further tactical refinement remains. |
 | v0.5 | Complete: clubs, archetypes, tactical presets, cup and campaign foundations. |
 | v0.5.1 | Complete: recruitment, replay and regression suite. |
-| v0.6 | Penalties, power plays, line changes and stamina. |
+| v0.5.13–v0.5.16 | Skating, puck reception, board battles and puck placement. |
+| v0.6.0 | Tactics Update. See the detailed scope below. |
 | v0.7 | Graphics, animation, skating poses, presentation and sound overhaul. |
 | v0.8 | Expand cup into full brackets/playoffs; optional local multiplayer if feasible. |
 | v0.9 | Expand the existing three-game campaign into longer, varied runs, abilities, deeper recruitment and progression. |
 | v1.0 | Polish, performance, accessibility and release testing. |
+
+## Mechanics roadmap
+
+| Release | Change | Playtest |
+| --- | --- | --- |
+| v0.5.13 | Separate facing from travel direction. Add backward skating, lateral movement and pivots. Tune stops and turns around existing momentum. | A defender matches the rush while facing the carrier and pivots when beaten wide. |
+| v0.5.14 | Make puck reception depend on blade access, approach angle and relative speed. Keep clean receptions responsive. | A winger takes a breakout pass in stride, while a pass behind them forces an adjustment. |
+| v0.5.15 | Use the visible blade for stick contact. Let skaters shield the puck and use inside body position in board battles. | A skater can win a puck through positioning or a timed poke. |
+| v0.5.16 | Refine passes into stride and add a soft chip alongside the hard dump. Keep pickups contestable. | A well-placed chip rewards a teammate with a step, while a defender with inside position can win a careless dump. |
+
+## v0.6.0 Tactics Update
+
+| Priority | Change | Gameplay guardrail |
+| --- | --- | --- |
+| 1 | Stable outlets and breakouts | Give the carrier a short option and a second option at a different depth or angle. On a wall breakout, offer middle support and preserve weak-side width. Keep viable roles stable while the player aims. |
+| 2 | Conditional net drive | When the carrier has control, is advancing and has an open far-post lane, send one forward to the back post and leave one trailing high. If the carrier is pinned or the lane closes, keep a nearby outlet and use width. |
+| 3 | Forecheck through retrieval | The first forward angles the retriever outside, the second reads the first outlet, and the third stays high. The puck-side defenseman holds the wall while the other protects the middle from deeper ice. |
+| 4 | Backcheck and settled coverage | Switch to rush defense when the puck carrier breaks pressure or completes an outlet beyond it. Recover through the middle, with one skater closing the gap and another protecting the slot and cross-ice lane. Once settled, keep stable checks, hand off crossing attackers where needed, and keep net-front coverage. |
+| 5 | Give-and-go and resets | After passing, cut for a return only when the lane is open and unoccupied. Otherwise offer support underneath. Use a corner, behind-net outlet or point reset when the slot closes. Keep cycling limited on the compact rink. |
+| 6 | Tactical presets | Balanced uses one forechecker with support. Aggressive Rush commits the second forward sooner when a turnover is available. Conservative keeps support higher and more depth behind the puck. |
+
+Build stable outlets, the conditional drive and the forecheck-to-backcheck handoff before tuning give-and-go and cycling. Preserve existing controls and aim assist. Offside is deferred because of the compact rink and continuous play. Icing is a separate future decision. Penalties, power plays and line changes remain future work.
+
+### Release checks
+
+- Run the same corner dump both ways in Quick Play and Spectator. Check an attacking recovery with a pass available, a defending recovery under pressure with an outlet, and a clean breakout that triggers a backcheck.
+- Test a wall breakout into a rush. Look for stable pass targeting, a timed far-post run and a high trailer. Close the middle and verify a safe reset remains available.
+- Compare the three presets in the same situation. Check both teams, keyboard and touch controls, and the existing smoke suite. Use hands-on playtesting to judge timing, readability and feel.
+
+### Coaching references
+
+- [Red Gendron, Developing Defensive Tactics](https://cdn1.sportngin.com/attachments/document/b7a5-1638688/USA_Hockey_-_Developing_Defensive_Tactics.pdf)
+- [IIHF Coach Development Program Level I, Tactical](https://www.functionalhockey.com/files/cc_IIHF_CoachDevelopment_Tactical.pdf)
 
 ## Balance watchlist
 
